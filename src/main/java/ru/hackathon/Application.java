@@ -17,6 +17,11 @@ import ru.hackathon.user.repository.UserRepository;
 import ru.hackathon.user.service.ReferralCodeGenerator;
 import ru.hackathon.user.service.UserService;
 
+import ru.hackathon.friendship.controller.FriendshipController;
+import ru.hackathon.friendship.repository.FriendRequestRepository;
+import ru.hackathon.friendship.repository.FriendshipRepository;
+import ru.hackathon.friendship.service.FriendshipService;
+
 import java.net.InetSocketAddress;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -30,85 +35,45 @@ public final class Application {
     public static void main(String[] args) throws Exception {
 
         AppConfig config = new AppConfig();
-
         Database database = new Database(config);
+        TransactionManager transactionManager = new TransactionManager(database.getDataSource());
+        UserRepository userRepository = new UserRepository();
+        ReferralRepository referralRepository = new ReferralRepository();
+        FriendRequestRepository friendRequestRepository = new FriendRequestRepository();
+        FriendshipRepository friendshipRepository = new FriendshipRepository();
+        ReferralCodeGenerator referralCodeGenerator = new ReferralCodeGenerator();
 
-        TransactionManager transactionManager =
-                new TransactionManager(database.getDataSource());
+        FriendshipService friendshipService = new FriendshipService(transactionManager, userRepository,
+                friendRequestRepository, friendshipRepository);
 
-        UserRepository userRepository =
-                new UserRepository();
+        UserService userService = new UserService(transactionManager, userRepository, referralRepository, referralCodeGenerator        );
+        ReferralService referralService = new ReferralService(transactionManager, userRepository, referralRepository);
 
-        ReferralRepository referralRepository =
-                new ReferralRepository();
-
-        ReferralCodeGenerator referralCodeGenerator =
-                new ReferralCodeGenerator();
-
-        UserService userService = new UserService(
-                transactionManager,
-                userRepository,
-                referralRepository,
-                referralCodeGenerator
-        );
-
-        ReferralService referralService = new ReferralService(
-                transactionManager,
-                userRepository,
-                referralRepository
-        );
+        UserContext userContext = new UserContext(transactionManager, userRepository);
+        UserController userController = new UserController(userService, userContext);
+        FriendshipController friendshipController = new FriendshipController(friendshipService, userContext);
+        ReferralController referralController = new ReferralController(referralService, userContext);
 
         Router router = new Router();
-
-        UserContext userContext = new UserContext(
-                transactionManager,
-                userRepository
-        );
-
-        UserController userController = new UserController(
-                userService,
-                userContext
-        );
-
-        ReferralController referralController =
-                new ReferralController(
-                        referralService,
-                        userContext
-                );
-
+        friendshipController.registerRoutes(router);
         router.get("/health", (exchange, params) -> {
-
-            JsonUtils.write(
-                    exchange,
-                    200,
-                    Map.of("status", "UP")
-            );
+            JsonUtils.write(exchange,200, Map.of("status", "UP"));
         });
-
+        friendshipController.registerRoutes(router);
         userController.registerRoutes(router);
-
         referralController.registerRoutes(router);
 
-        ExecutorService executor =
-                Executors.newVirtualThreadPerTaskExecutor();
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
         HttpServer server;
 
         try {
-
-            server = HttpServer.create(
-                    new InetSocketAddress(
-                            config.get("server.host"),
-                            config.getInt("server.port")
-                    ),
-                    0
-            );
+            server = HttpServer.create(new InetSocketAddress(config.get("server.host"), config.getInt("server.port")),
+                    0);
 
         } catch (Exception e) {
-
             executor.close();
             database.close();
-
             throw e;
         }
 
@@ -117,21 +82,14 @@ public final class Application {
         server.createContext("/", router);
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-
             log.info("Stopping application");
-
             server.stop(2);
-
             executor.close();
-
             database.close();
         }));
 
         server.start();
 
-        log.info(
-                "Application started on port {}",
-                config.getInt("server.port")
-        );
+        log.info("Application started on port {}", config.getInt("server.port"));
     }
 }
