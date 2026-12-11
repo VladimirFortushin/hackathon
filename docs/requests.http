@@ -1,0 +1,177 @@
+
+@baseUrl = http://localhost:8080/api/v1
+
+### Health check
+
+GET http://localhost:8080/health
+
+### Register without referral
+
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "login": "demo-user-6"
+}
+
+### Register with referral
+
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "login": "demo-user-7",
+  "referralCode": "DEMO0001"
+}
+
+### Invalid referral code
+
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "login": "invalid-referral-user",
+  "referralCode": "ZZZZZZZZ"
+}
+
+### Current user
+
+GET {{baseUrl}}/me
+X-User-Id: 1
+
+### Personal referral code
+
+GET {{baseUrl}}/me/referral-code
+X-User-Id: 1
+
+### Invited users
+
+GET {{baseUrl}}/me/referrals
+X-User-Id: 1
+
+### Send friend request
+
+POST {{baseUrl}}/friend-requests
+X-User-Id: 1
+Content-Type: application/json
+
+{
+  "receiverId": 2
+}
+
+> {%
+    if (response.status === 200) {
+        client.global.set("requestId", response.body.id);
+    }
+%}
+
+### Repeat friend request
+
+POST {{baseUrl}}/friend-requests
+X-User-Id: 1
+Content-Type: application/json
+
+{
+  "receiverId": 2
+}
+
+### Opposite friend request
+
+POST {{baseUrl}}/friend-requests
+X-User-Id: 2
+Content-Type: application/json
+
+{
+  "receiverId": 1
+}
+
+### Incoming requests
+
+GET {{baseUrl}}/friend-requests/incoming
+X-User-Id: 2
+
+### Outgoing requests
+
+GET {{baseUrl}}/friend-requests/outgoing
+X-User-Id: 1
+
+### Forbidden acceptance
+
+POST {{baseUrl}}/friend-requests/{{requestId}}/accept
+X-User-Id: 3
+
+### Accept request
+
+POST {{baseUrl}}/friend-requests/{{requestId}}/accept
+X-User-Id: 2
+
+### Repeat acceptance
+
+POST {{baseUrl}}/friend-requests/{{requestId}}/accept
+X-User-Id: 2
+
+### Friends of U1
+
+GET {{baseUrl}}/me/friends
+X-User-Id: 1
+
+### Friends of U2
+
+GET {{baseUrl}}/me/friends
+X-User-Id: 2
+
+### Delete friendship
+
+DELETE {{baseUrl}}/me/friends/2
+X-User-Id: 1
+
+### Repeat deletion
+
+DELETE {{baseUrl}}/me/friends/2
+X-User-Id: 1
+
+### Create request for rejection
+
+POST {{baseUrl}}/friend-requests
+X-User-Id: 1
+Content-Type: application/json
+
+{
+  "receiverId": 3
+}
+
+> {%
+    if (response.status === 200) {
+        client.global.set("rejectId", response.body.id);
+    }
+%}
+
+### Reject request
+
+POST {{baseUrl}}/friend-requests/{{rejectId}}/reject
+X-User-Id: 3
+
+### Create request for cancellation
+
+POST {{baseUrl}}/friend-requests
+X-User-Id: 1
+Content-Type: application/json
+
+{
+  "receiverId": 4
+}
+
+> {%
+    if (response.status === 200) {
+        client.global.set("cancelId", response.body.id);
+    }
+%}
+
+### Cancel request
+
+POST {{baseUrl}}/friend-requests/{{cancelId}}/cancel
+X-User-Id: 1
+
+### Unauthorized access
+
+GET {{baseUrl}}/me/friends

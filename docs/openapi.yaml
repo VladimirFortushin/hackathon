@@ -1,0 +1,409 @@
+
+openapi: 3.0.3
+
+info:
+  title: Friends and Referral Service
+  version: 1.0.0
+  description: REST API for user registration, referrals and friendships.
+
+servers:
+  - url: http://localhost:8080
+
+tags:
+  - name: System
+  - name: Users
+  - name: Referrals
+  - name: Friend Requests
+  - name: Friends
+
+security:
+  - UserIdentity: []
+
+paths:
+
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Application is running
+
+  /api/v1/users:
+    post:
+      tags: [Users]
+      summary: Register a new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/me:
+    get:
+      tags: [Users]
+      summary: Get current user
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/me/referral-code:
+    get:
+      tags: [Referrals]
+      summary: Get personal referral code
+      responses:
+        '200':
+          description: Personal referral code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  referralCode:
+                    type: string
+                    example: DEMO0001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/me/referrals:
+    get:
+      tags: [Referrals]
+      summary: Get invited users
+      responses:
+        '200':
+          description: List of invited users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 1
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/friend-requests:
+    post:
+      tags: [Friend Requests]
+      summary: Send a friend request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receiverId]
+              properties:
+                receiverId:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  example: 2
+      responses:
+        '200':
+          $ref: '#/components/responses/FriendRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/friend-requests/incoming:
+    get:
+      tags: [Friend Requests]
+      summary: Get incoming pending requests
+      responses:
+        '200':
+          $ref: '#/components/responses/FriendRequestList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/friend-requests/outgoing:
+    get:
+      tags: [Friend Requests]
+      summary: Get outgoing pending requests
+      responses:
+        '200':
+          $ref: '#/components/responses/FriendRequestList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/friend-requests/{id}/accept:
+    post:
+      tags: [Friend Requests]
+      summary: Accept a friend request
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          $ref: '#/components/responses/FriendRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/friend-requests/{id}/reject:
+    post:
+      tags: [Friend Requests]
+      summary: Reject a friend request
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          $ref: '#/components/responses/FriendRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/friend-requests/{id}/cancel:
+    post:
+      tags: [Friend Requests]
+      summary: Cancel an outgoing friend request
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          $ref: '#/components/responses/FriendRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/me/friends:
+    get:
+      tags: [Friends]
+      summary: Get current user's friends
+      responses:
+        '200':
+          description: List of friends
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/me/friends/{id}:
+    delete:
+      tags: [Friends]
+      summary: Delete friendship
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Friendship deleted or already absent
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+
+  securitySchemes:
+    UserIdentity:
+      type: apiKey
+      in: header
+      name: X-User-Id
+      description: Simplified user identification for demonstration.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  schemas:
+
+    User:
+      type: object
+      required: [id, login]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        login:
+          type: string
+          example: U1
+
+    RegisterRequest:
+      type: object
+      required: [login]
+      properties:
+        login:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: U6
+        referralCode:
+          type: string
+          nullable: true
+          pattern: '^[A-Z0-9]{8}$'
+          example: DEMO0001
+
+    RegisterResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 6
+        login:
+          type: string
+          example: U6
+        referralCode:
+          type: string
+          example: A8BC7X21
+        inviterId:
+          type: integer
+          format: int64
+          nullable: true
+          example: 1
+
+    FriendRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        senderId:
+          type: integer
+          format: int64
+          example: 1
+        receiverId:
+          type: integer
+          format: int64
+          example: 2
+        status:
+          type: string
+          enum:
+            - pending
+            - accepted
+            - rejected
+            - cancelled
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 409
+        code:
+          type: string
+          example: ALREADY_FRIENDS
+        message:
+          type: string
+          example: Users are already friends
+
+  responses:
+
+    FriendRequestResponse:
+      description: Friend request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FriendRequest'
+
+    FriendRequestList:
+      description: List of pending friend requests
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/FriendRequest'
+
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Missing or invalid user identity
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Forbidden:
+      description: Operation is not permitted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Conflict:
+      description: Business rule conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
