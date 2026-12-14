@@ -1,12 +1,8 @@
-
 # Friends & Referral Service
 
-Backend-сервис друзей и реферальных приглашений,
-разработанный в рамках хакатона.
+Backend-сервис друзей и реферальных приглашений, разработанный в рамках хакатона.
 
-Сервис предоставляет REST API для регистрации пользователей,
-реферальных приглашений, управления заявками в друзья
-и дружескими связями.
+Сервис предоставляет REST API для регистрации пользователей, реферальных приглашений, управления заявками в друзья и дружескими связями.
 
 ## Возможности
 
@@ -41,8 +37,7 @@ Backend-сервис друзей и реферальных приглашени
 | Docker Compose | Развёртывание |
 | OpenAPI 3.0 | Документация REST API |
 
-Spring Framework, Spring Boot и другие серверные
-фреймворки не используются.
+Spring Framework, Spring Boot и другие серверные фреймворки не используются.
 
 ## Быстрый запуск
 
@@ -65,9 +60,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Приложение будет доступно по адресу:
-
-http://localhost:8080
+Приложение будет доступно по адресу: http://localhost:8080
 
 Проверка работоспособности:
 
@@ -83,8 +76,7 @@ curl http://localhost:8080/health
 }
 ```
 
-Миграции базы данных и создание демонстрационных
-пользователей выполняются автоматически при запуске.
+Миграции базы данных и создание демонстрационных пользователей выполняются автоматически при запуске.
 
 ### Остановка
 
@@ -100,7 +92,7 @@ docker compose down
 docker compose down -v
 ```
 
-Внимание: данная команда удаляет все сохранённые данные.
+**Внимание:** данная команда удаляет все сохранённые данные.
 
 ## Локальный запуск без контейнера приложения
 
@@ -144,8 +136,7 @@ java -jar target/friends-referral-service-1.0.0-SNAPSHOT.jar
 X-User-Id: 1
 ```
 
-Это упрощённый механизм идентификации для демонстрации
-бизнес-логики, а не полноценная аутентификация.
+Это упрощённый механизм идентификации для демонстрации бизнес-логики, а не полноценная аутентификация.
 
 ## REST API
 
@@ -169,57 +160,313 @@ X-User-Id: 1
 
 ## Примеры использования
 
-### Регистрация по реферальному коду
+### Настройка Bruno
+
+Создайте окружение `Local`, Auth — `None`.
+
+| Переменная | Пример значения | Назначение |
+|---|---|---|
+| `baseUrl` | `http://localhost:8080` | Адрес сервиса |
+| `userId` | `1` | ID текущего пользователя (в примерах отправитель) |
+| `receiverId` | `2` | ID получателя заявки |
+| `friendId` | `2` | ID удаляемого друга |
+| `requestId` | `1` | ID заявки; заменить фактическим ID из ответа |
+| `referralCode` | `DEMO0001` | Код пригласившего пользователя |
+
+В Bruno метод и URL задаются отдельно, заголовки — во вкладке Headers, JSON — во вкладке Body. Если тело не приведено, выберите Body → None. Для JSON используйте `Content-Type: application/json`.
+
+Ответы ниже иллюстративные: ID, даты, коды и содержимое списков зависят от состояния БД. Для повторной регистрации используйте новый логин. Принятие, отклонение и отмена — альтернативные сценарии для разных открытых заявок, а не последовательные операции над одной заявкой.
+
+### 01. Health Check
 
 ```http
-POST /api/v1/users
-Content-Type: application/json
+GET {{baseUrl}}/health
+```
 
+Пример ответа **200 OK**:
+
+```json
 {
-  "login": "new-user",
-  "referralCode": "DEMO0001"
+  "status": "UP"
 }
 ```
 
-Пример ответа HTTP 200:
+### 02. Register User (регистрация без приглашения)
+
+```http
+POST {{baseUrl}}/api/v1/users
+Content-Type: application/json
+
+{
+  "login": "user6"
+}
+```
+
+Пример ответа **200 OK**:
 
 ```json
 {
   "id": 6,
-  "login": "new-user",
+  "login": "user6",
   "referralCode": "A8BC7X21",
+  "inviterId": null
+}
+```
+
+### 03. Register User With Referral
+
+```http
+POST {{baseUrl}}/api/v1/users
+Content-Type: application/json
+
+{
+  "login": "user7",
+  "referralCode": "{{referralCode}}"
+}
+```
+
+Пример ответа **200 OK**:
+
+```json
+{
+  "id": 7,
+  "login": "user7",
+  "referralCode": "B9KL2M45",
   "inviterId": 1
 }
 ```
 
-### Отправка заявки в друзья
+### 04. Get Current User
 
 ```http
-POST /api/v1/friend-requests
-X-User-Id: 1
-Content-Type: application/json
+GET {{baseUrl}}/api/v1/me
+X-User-Id: {{userId}}
+```
 
+Пример ответа **200 OK**:
+
+```json
 {
-  "receiverId": 2
+  "id": 1,
+  "login": "U1"
 }
 ```
 
-### Принятие заявки
+### 05. Get Referral Code
 
 ```http
-POST /api/v1/friend-requests/1/accept
-X-User-Id: 2
+GET {{baseUrl}}/api/v1/me/referral-code
+X-User-Id: {{userId}}
 ```
 
-Идентификатор заявки необходимо взять из ответа
-на запрос её создания.
+Пример ответа **200 OK**:
 
-### Получение списка друзей
+```json
+{
+  "referralCode": "DEMO0001"
+}
+```
+
+### 06. Get Invited Users
 
 ```http
-GET /api/v1/me/friends
-X-User-Id: 1
+GET {{baseUrl}}/api/v1/me/referrals
+X-User-Id: {{userId}}
 ```
+
+Пример ответа **200 OK**:
+
+```json
+{
+  "total": 1,
+  "items": [
+    {
+      "id": 7,
+      "login": "user7"
+    }
+  ]
+}
+```
+
+### 07. Send Friend Request
+
+Отправитель U1 создаёт заявку для U2.
+
+```http
+POST {{baseUrl}}/api/v1/friend-requests
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "receiverId": {{receiverId}}
+}
+```
+
+Пример ответа **200 OK**:
+
+```json
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "pending",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:30:00Z"
+}
+```
+
+Для автоматического сохранения ID заявки добавьте в Scripts → Post Response:
+
+```javascript
+if (res.getStatus() === 200) {
+    bru.setVar("requestId", res.getBody().id);
+}
+```
+
+### 08. Get Incoming Friend Requests
+
+Запрос выполняется от лица получателя U2.
+
+```http
+GET {{baseUrl}}/api/v1/friend-requests/incoming
+X-User-Id: {{receiverId}}
+```
+
+Пример ответа **200 OK**:
+
+```json
+[
+  {
+    "id": 1,
+    "senderId": 1,
+    "receiverId": 2,
+    "status": "pending",
+    "createdAt": "2026-12-14T06:30:00Z",
+    "updatedAt": "2026-12-14T06:30:00Z"
+  }
+]
+```
+
+### 09. Get Outgoing Friend Requests
+
+Запрос выполняется от лица отправителя U1.
+
+```http
+GET {{baseUrl}}/api/v1/friend-requests/outgoing
+X-User-Id: {{userId}}
+```
+
+Пример ответа **200 OK**:
+
+```json
+[
+  {
+    "id": 1,
+    "senderId": 1,
+    "receiverId": 2,
+    "status": "pending",
+    "createdAt": "2026-12-14T06:30:00Z",
+    "updatedAt": "2026-12-14T06:30:00Z"
+  }
+]
+```
+
+### 10. Accept Friend Request
+
+Только получатель может принять открытую заявку. После принятия можно проверить список друзей (пример 13).
+
+```http
+POST {{baseUrl}}/api/v1/friend-requests/{{requestId}}/accept
+X-User-Id: {{receiverId}}
+```
+
+Пример ответа **200 OK**:
+
+```json
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "accepted",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:35:00Z"
+}
+```
+
+### 11. Reject Friend Request
+
+Для отклонения создайте отдельную открытую заявку (например, U1 → U3, установив `receiverId=3` и сохранив новый `requestId`).
+
+```http
+POST {{baseUrl}}/api/v1/friend-requests/{{requestId}}/reject
+X-User-Id: {{receiverId}}
+```
+
+Пример ответа **200 OK**:
+
+```json
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "rejected",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:35:00Z"
+}
+```
+
+### 12. Cancel Friend Request
+
+Для отмены создайте отдельную открытую заявку (например, U1 → U4). Отменять может только отправитель.
+
+```http
+POST {{baseUrl}}/api/v1/friend-requests/{{requestId}}/cancel
+X-User-Id: {{userId}}
+```
+
+Пример ответа **200 OK**:
+
+```json
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "cancelled",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:35:00Z"
+}
+```
+
+### 13. Get Friends
+
+Выполните после принятия заявки U1 → U2. Для проверки симметрии выполните запрос также от лица U2.
+
+```http
+GET {{baseUrl}}/api/v1/me/friends
+X-User-Id: {{userId}}
+```
+
+Пример ответа **200 OK**:
+
+```json
+[
+  {
+    "id": 2,
+    "login": "U2"
+  }
+]
+```
+
+### 14. Delete Friend
+
+В URL передаётся ID друга, а не заявки. Повторное удаление возвращает 204.
+
+```http
+DELETE {{baseUrl}}/api/v1/me/friends/{{friendId}}
+X-User-Id: {{userId}}
+```
+
+Ожидаемый ответ: **204 No Content** (без тела).
 
 Дополнительные примеры: [HTTP Requests](docs/requests.http).
 
@@ -238,48 +485,56 @@ X-User-Id: 1
 | HTTP-код | Назначение |
 |---|---|
 | 200 | Успешная операция |
-| 204 | Успешное удаление |
+| 204 | Успешное удаление без тела ответа |
 | 400 | Некорректный запрос |
 | 401 | Некорректная идентификация |
 | 403 | Недостаточно прав |
 | 404 | Ресурс не найден |
+| 405 | HTTP-метод не поддерживается |
 | 409 | Конфликт бизнес-правил |
+| 413 | Слишком большое тело запроса |
 | 500 | Внутренняя ошибка |
+
+
+| Сценарий | Запрос и условия | HTTP | Код приложения / результат |
+|---|---|---:|---|
+| Duplicate Login | `POST /api/v1/users`, body `{"login":"U1"}` | 409 | `LOGIN_ALREADY_EXISTS` |
+| Invalid Referral Code | `POST /api/v1/users`, body `{"login":"invalid-referral-user","referralCode":"ZZZZ9999"}` (новый логин) | 400 | `INVALID_REFERRAL_CODE` |
+| Missing User Identity | `GET /api/v1/me` без `X-User-Id` | 401 | `UNAUTHORIZED` |
+| Unknown User Identity | `GET /api/v1/me`, `X-User-Id: 999999` | 401 | `UNAUTHORIZED` |
+| Self Friend Request | `POST /api/v1/friend-requests`, `X-User-Id: 1`, body `{"receiverId":1}` | 400 | `SELF_FRIEND_REQUEST` |
+| Unknown Receiver | `POST /api/v1/friend-requests`, `X-User-Id: 1`, body `{"receiverId":999999}` | 404 | `USER_NOT_FOUND` |
+| Duplicate Pending Request | Повторить `POST /api/v1/friend-requests`, `X-User-Id: 1`, body `{"receiverId":2}`, пока заявка открыта | 200 | Тот же ID заявки, `pending` |
+| Opposite Friend Request | При открытой U1 → U2: `POST /api/v1/friend-requests`, `X-User-Id: 2`, body `{"receiverId":1}` | 409 | `OPPOSITE_REQUEST_EXISTS` |
+| Forbidden Acceptance | `POST /api/v1/friend-requests/{{requestId}}/accept`, `X-User-Id: 3` | 403 | `FORBIDDEN` |
+| Forbidden Cancellation | `POST /api/v1/friend-requests/{{requestId}}/cancel`, `X-User-Id: 2` | 403 | `FORBIDDEN` |
+| Unknown Friend Request | `POST /api/v1/friend-requests/999999/accept`, `X-User-Id: 2` (ID заявки не существует) | 404 | `FRIEND_REQUEST_NOT_FOUND` |
+| Already Friends | После принятия: `POST /api/v1/friend-requests`, `X-User-Id: 1`, body `{"receiverId":2}` | 409 | `ALREADY_FRIENDS` |
+| Reject Accepted Request | `POST /api/v1/friend-requests/{{requestId}}/reject`, `X-User-Id: 2`, заявка `accepted` | 409 | `REQUEST_ALREADY_CLOSED` |
+| Repeated Acceptance | Повторить `POST /api/v1/friend-requests/{{requestId}}/accept`, `X-User-Id: 2` | 200 | `accepted`, без дублирования дружбы |
+| Repeated Deletion | Дважды `DELETE /api/v1/me/friends/2`, `X-User-Id: 1` | 204 | Без тела ответа |
+
+Значение `999999` предполагается отсутствующим в демонстрационной БД. Сценарии с HTTP 200 и 204 проверяют идемпотентность и не являются ошибками.
+
 
 ## Архитектура
 
-Приложение представляет собой модульный монолит
-с разделением на функциональные модули:
+Приложение представляет собой модульный монолит с разделением на функциональные модули:
 
 - User.
 - Referral.
 - Friendship.
 - Common.
 
-Каждый функциональный модуль использует послойную
-архитектуру Controller — Service — Repository.
+Каждый функциональный модуль использует послойную архитектуру Controller — Service — Repository.
 
-```mermaid
-flowchart LR
-    Client --> Router
-    Router --> Controller
-    Controller --> Service
-    Service --> Repository
-    Repository --> PostgreSQL
-```
-
-Подробное описание архитектуры, модели данных,
-транзакционности и конкурентной безопасности:
-
-[Architecture](docs/architecture.md).
+Подробное описание архитектуры, модели данных, транзакционности и конкурентной безопасности: [docs/architecture.md](docs/architecture.md).
 
 ## Тестирование
 
 В проекте реализованы модульные и интеграционные тесты.
 
-Интеграционные тесты выполняют реальные HTTP-запросы
-и используют изолированный экземпляр PostgreSQL,
-создаваемый через Testcontainers.
+Интеграционные тесты выполняют реальные HTTP-запросы и используют изолированный экземпляр PostgreSQL, создаваемый через Testcontainers.
 
 Для запуска необходим работающий Docker.
 
@@ -296,13 +551,9 @@ mvn clean test
 | Referral code generator unit tests | 2 |
 | Всего | 33 |
 
-Проверяются позитивные и негативные сценарии,
-идемпотентность, права доступа, целостность данных
-и конкурентное выполнение операций.
+Проверяются позитивные и негативные сценарии, идемпотентность, права доступа, целостность данных и конкурентное выполнение операций.
 
-Результаты тестирования:
-
-[Test Results](docs/test-results/).
+Результаты тестирования: [Test Results](docs/test-results/).
 
 ## Структура проекта
 
@@ -336,8 +587,7 @@ friends-referral-service/
 
 ## Конфигурация
 
-Основные параметры могут переопределяться
-переменными окружения.
+Основные параметры могут переопределяться переменными окружения.
 
 | Переменная | Назначение |
 |---|---|
@@ -350,16 +600,4 @@ friends-referral-service/
 | DB_POOL_MIN_IDLE | Минимальное число свободных соединений |
 | DB_POOL_CONNECTION_TIMEOUT | Таймаут получения соединения |
 
-Пароли по умолчанию предназначены исключительно
-для локальной демонстрации.
-
-## Авторы
-
-- Vladimir Fortushin — Backend Developer.
-
-## Статус проекта
-
-Основная бизнес-логика реализована.
-
-Дополнительно реализованы исходящие заявки,
-отмена заявок и защита от конкурентных операций.
+Пароли по умолчанию предназначены исключительно для локальной демонстрации.
