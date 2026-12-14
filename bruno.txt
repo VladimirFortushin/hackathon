@@ -1,0 +1,186 @@
+#Health Check
+GET {{baseUrl}}/health
+#Ожидаемый ответ
+{
+  "status": "UP"
+}
+-------------------------------------------
+#Register User (регистрация без приглашения)
+POST {{baseUrl}}/api/v1/users
+#body
+{
+  "login": "user6"
+}
+#Ожидаемый ответ
+{
+  "id": 6,
+  "login": "user6",
+  "referralCode": "A8BC7X21",
+  "inviterId": null
+}
+-------------------------------------------
+#Register User With Referral
+POST {{baseUrl}}/api/v1/users
+#body
+{
+  "login": "user7",
+  "referralCode": "{{referralCode}}"
+}
+#Ожидаемый ответ
+{
+  "id": 7,
+  "login": "user7",
+  "referralCode": "B9KL2M45",
+  "inviterId": 1
+}
+-------------------------------------------
+#Get Current User
+GET {{baseUrl}}/api/v1/me
+#headers
+X-User-Id	{{userId}}
+#Ожидаемый ответ
+{
+  "id": 1,
+  "login": "U1"
+}
+-------------------------------------------
+#Get Referral Code
+GET {{baseUrl}}/api/v1/me/referral-code
+#headers
+X-User-Id	{{userId}}
+#Ожидаемый ответ
+{
+  "referralCode": "DEMO0001"
+}
+-------------------------------------------
+#Get Invited Users
+GET {{baseUrl}}/api/v1/me/referrals
+#headers
+X-User-Id	{{userId}}
+#Ожидаемый ответ
+{
+  "total": 1,
+  "items": [
+    {
+      "id": 7,
+      "login": "user7"
+    }
+  ]
+}
+-------------------------------------------
+#Send Friend Request
+POST {{baseUrl}}/api/v1/friend-requests
+#headers
+X-User-Id	{{userId}}
+#body
+{
+  "receiverId": 2
+}
+#Ожидаемый ответ
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "pending",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:30:00Z"
+}
+#Можно сохранить id заявки в друзья
+if (res.getStatus() === 200) {
+    bru.setVar("requestId", res.getBody().id);
+}
+-------------------------------------------
+#Get Incoming Friend Requests
+GET {{baseUrl}}/api/v1/friend-requests/incoming
+#headers
+X-User-Id	{{userId}} # id получателя заявки в друзья
+#Ожидаемый ответ
+[
+  {
+    "id": 1,
+    "senderId": 1,
+    "receiverId": 2,
+    "status": "pending",
+    "createdAt": "2026-12-14T06:30:00Z",
+    "updatedAt": "2026-12-14T06:30:00Z"
+  }
+]
+-------------------------------------------
+#Get Outgoing Friend Requests
+GET {{baseUrl}}/api/v1/friend-requests/outgoing
+#headers
+X-User-Id	{{userId}}
+#Ожидаемый ответ
+[
+  {
+    "id": 1,
+    "senderId": 1,
+    "receiverId": 2,
+    "status": "pending",
+    "createdAt": "2026-12-14T06:30:00Z",
+    "updatedAt": "2026-12-14T06:30:00Z"
+  }
+]
+-------------------------------------------
+#Accept Friend Request
+POST {{baseUrl}}/api/v1/friend-requests/{{requestId}}/accept #requestId - id заявки в друзья
+#headers
+X-User-Id	{{userId}} # id получателя заявки в друзья
+#Ожидаемый ответ
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "accepted",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:35:00Z"
+}
+-------------------------------------------
+#Reject Friend Request
+POST {{baseUrl}}/api/v1/friend-requests/{{requestId}}/reject #requestId - id заявки в друзья
+#headers
+X-User-Id	{{userId}} # id получателя заявки в друзья
+#Ожидаемый ответ
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "rejected",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:35:00Z"
+}
+-------------------------------------------
+#Cancel Friend Request
+POST {{baseUrl}}/api/v1/friend-requests/{{requestId}}/cancel
+#headers
+X-User-Id	{{userId}}
+#Ожидаемый ответ
+{
+  "id": 1,
+  "senderId": 1,
+  "receiverId": 2,
+  "status": "cancelled",
+  "createdAt": "2026-12-14T06:30:00Z",
+  "updatedAt": "2026-12-14T06:35:00Z"
+}
+-------------------------------------------
+#Get Friends
+GET {{baseUrl}}/api/v1/me/friends
+#headers
+X-User-Id	{{userId}}
+#Ожидаемый ответ
+[
+  {
+    "id": 2,
+    "login": "U2"
+  }
+]
+-------------------------------------------
+#Delete Friend
+DELETE {{baseUrl}}/api/v1/me/friends/{{userId}} # userId - id удаляемого друга
+#headers
+X-User-Id	{{userId}}
+#Ожидаемый ответ
+204 No Content
+
+

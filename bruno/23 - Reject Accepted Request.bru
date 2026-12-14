@@ -1,0 +1,22 @@
+meta {
+  name: Reject Accepted Request
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/v1/friend-requests/{{requestId}}/reject
+  body: none
+  auth: none
+}
+
+headers {
+  X-User-Id: {{receiverId}}
+}
+
+tests {
+  test("HTTP 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+  test("Error code", function () { expect(res.getBody().code).to.equal("REQUEST_ALREADY_CLOSED"); });
+}

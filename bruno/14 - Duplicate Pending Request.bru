@@ -1,0 +1,27 @@
+meta {
+  name: Duplicate Pending Request
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/v1/friend-requests
+  body: json
+  auth: none
+}
+
+headers {
+  X-User-Id: {{userId}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"receiverId": {{receiverId}}}
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("Response data", function () { expect(res.getBody().id).to.equal(Number(bru.getVar("requestId"))); });
+}

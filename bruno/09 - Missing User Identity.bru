@@ -1,0 +1,18 @@
+meta {
+  name: Missing User Identity
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("HTTP 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+  test("Error code", function () { expect(res.getBody().code).to.equal("UNAUTHORIZED"); });
+}

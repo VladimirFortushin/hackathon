@@ -1,0 +1,22 @@
+meta {
+  name: Forbidden Acceptance
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/v1/friend-requests/{{requestId}}/accept
+  body: none
+  auth: none
+}
+
+headers {
+  X-User-Id: {{thirdUserId}}
+}
+
+tests {
+  test("HTTP 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+  test("Error code", function () { expect(res.getBody().code).to.equal("FORBIDDEN"); });
+}

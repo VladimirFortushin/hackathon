@@ -1,0 +1,22 @@
+meta {
+  name: Unknown Friend Request
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/v1/friend-requests/999999/accept
+  body: none
+  auth: none
+}
+
+headers {
+  X-User-Id: {{receiverId}}
+}
+
+tests {
+  test("HTTP 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+  test("Error code", function () { expect(res.getBody().code).to.equal("FRIEND_REQUEST_NOT_FOUND"); });
+}

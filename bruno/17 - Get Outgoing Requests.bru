@@ -1,0 +1,21 @@
+meta {
+  name: Get Outgoing Requests
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/v1/friend-requests/outgoing
+  body: none
+  auth: none
+}
+
+headers {
+  X-User-Id: {{userId}}
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

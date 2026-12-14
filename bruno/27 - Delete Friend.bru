@@ -1,0 +1,21 @@
+meta {
+  name: Delete Friend
+  type: http
+  seq: 27
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/me/friends/{{receiverId}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-User-Id: {{userId}}
+}
+
+tests {
+  test("HTTP 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

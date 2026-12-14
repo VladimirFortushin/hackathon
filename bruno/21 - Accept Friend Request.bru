@@ -1,0 +1,22 @@
+meta {
+  name: Accept Friend Request
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/api/v1/friend-requests/{{requestId}}/accept
+  body: none
+  auth: none
+}
+
+headers {
+  X-User-Id: {{receiverId}}
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("Response data", function () { expect(res.getBody().status).to.equal("accepted"); });
+}

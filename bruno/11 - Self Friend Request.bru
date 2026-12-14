@@ -1,0 +1,27 @@
+meta {
+  name: Self Friend Request
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/friend-requests
+  body: json
+  auth: none
+}
+
+headers {
+  X-User-Id: {{userId}}
+  Content-Type: application/json
+}
+
+body:json {
+  {"receiverId": {{userId}}}
+}
+
+tests {
+  test("HTTP 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+  test("Error code", function () { expect(res.getBody().code).to.equal("SELF_FRIEND_REQUEST"); });
+}
