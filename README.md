@@ -259,19 +259,8 @@ X-User-Id: 1
 Каждый функциональный модуль использует послойную
 архитектуру Controller — Service — Repository.
 
-```mermaid
-flowchart LR
-    Client --> Router
-    Router --> Controller
-    Controller --> Service
-    Service --> Repository
-    Repository --> PostgreSQL
-```
-
 Подробное описание архитектуры, модели данных,
-транзакционности и конкурентной безопасности:
-
-[Architecture](docs/architecture.md).
+транзакционности и конкурентной безопасности: docs/architecture.md.
 
 ## Тестирование
 
@@ -352,14 +341,3 @@ friends-referral-service/
 
 Пароли по умолчанию предназначены исключительно
 для локальной демонстрации.
-
-## Авторы
-
-- Vladimir Fortushin — Backend Developer.
-
-## Статус проекта
-
-Основная бизнес-логика реализована.
-
-Дополнительно реализованы исходящие заявки,
-отмена заявок и защита от конкурентных операций.
