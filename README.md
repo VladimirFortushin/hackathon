@@ -516,14 +516,6 @@ X-User-Id: {{userId}}
 
 Значение `999999` предполагается отсутствующим в демонстрационной БД. Сценарии с HTTP 200 и 204 проверяют идемпотентность и не являются ошибками.
 
-Пример автоматической проверки во вкладке Tests в Bruno (Duplicate Login):
-
-```javascript
-test("Duplicate login returns 409", function () {
-    expect(res.getStatus()).to.equal(409);
-    expect(res.getBody().code).to.equal("LOGIN_ALREADY_EXISTS");
-});
-```
 
 ## Архитектура
 
